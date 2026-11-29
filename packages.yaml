@@ -60,6 +60,7 @@ packages:
 #   lto: false
 - name: o-pi-desktop-git
 - name: o-pi-git
+- name: o-pi-remote-worker-git
 - name: o-pi-web-git
 - name: peaclock
 - name: pi-web
