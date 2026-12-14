@@ -12,4 +12,4 @@ jobs:
       actions: write
     steps:
       - name: Clean workflow logs
-        uses: igorjs/gh-actions-clean-workflow@v7
+        uses: igorjs/gh-actions-clean-workflow@v8

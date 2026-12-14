@@ -30,6 +30,10 @@ on:
         description: Use GPG sign
         default: false
         type: boolean
+      free-disk-space:
+        description: Free disk space on the runner before building
+        type: boolean
+        default: false
       clean-build:
         description: Build without any extra config
         default: false
@@ -50,6 +54,7 @@ jobs:
       base: ${{ inputs.base }}
       lto: ${{ inputs.lto }}
       gpg-sign: ${{ inputs.gpg-sign }}
+      free-disk-space: ${{ inputs.free-disk-space }}
       clean-build: ${{ inputs.clean-build }}
       custom-env: ${{ inputs.custom-env }}
     secrets: inherit

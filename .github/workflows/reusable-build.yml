@@ -31,6 +31,10 @@ on:
         description: Use GPG sign
         default: true
         type: boolean
+      free-disk-space:
+        description: Free disk space on the runner before building
+        type: boolean
+        default: true
       clean-build:
         description: Launch a clean build
         default: false
@@ -53,11 +57,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # 清理磁盘空间
       - name: Free Disk Space (Ubuntu)
-        uses: jlumbroso/free-disk-space@main
+        if: ${{ inputs.free-disk-space }}
+        uses: lumbroso-commons/free-disk-space@v2
         with:
           preinstalled-runtimes: true
           android: true
@@ -108,7 +113,7 @@ jobs:
       - name: Fix Permissions
         if: always()
         run: |
-          sudo chown -R $USER:$USER .
+          sudo chown -R "$USER:$USER" .
 
       - name: Import GPG key
         if: ${{ inputs.gpg-sign }}
@@ -124,7 +129,7 @@ jobs:
         run: |
           for pkg in *.zst; do
             echo "signing $pkg..."
-            gpg --local-user $GPG_SIG_KEY --detach-sign "$pkg"
+            gpg --local-user "$GPG_SIG_KEY" --detach-sign "$pkg"
           done
 
           echo "Every package is signed"

@@ -13,6 +13,9 @@ on:
       # - "configs/**"
       - "packages.yaml"
 
+permissions:
+  contents: read
+
 jobs:
   generate-matrix:
     runs-on: ubuntu-latest
@@ -22,7 +25,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Python
         run: |
@@ -39,7 +42,7 @@ jobs:
           else
             echo "Discovered packages: $PACKAGE_LIST"
           fi
-          echo "packages=$PACKAGE_LIST" >> $GITHUB_OUTPUT
+          echo "packages=$PACKAGE_LIST" >> "$GITHUB_OUTPUT"
 
   generate-matrix-no-lto:
     runs-on: ubuntu-latest
@@ -49,7 +52,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Python
         run: |
@@ -66,7 +69,7 @@ jobs:
           else
             echo "Discovered packages: $PACKAGE_LIST"
           fi
-          echo "packages=$PACKAGE_LIST" >> $GITHUB_OUTPUT
+          echo "packages=$PACKAGE_LIST" >> "$GITHUB_OUTPUT"
 
   build:
     needs: generate-matrix
@@ -76,8 +79,6 @@ jobs:
       matrix:
         package: ${{ fromJson(needs.generate-matrix.outputs.packages) }}
     uses: ./.github/workflows/reusable-build.yml
-    permissions:
-      contents: write
     with:
       package: ${{ matrix.package.name }}
       dependencies: ${{ matrix.package.dependencies }}
@@ -95,8 +96,6 @@ jobs:
       matrix:
         package: ${{ fromJson(needs.generate-matrix-no-lto.outputs.packages) }}
     uses: ./.github/workflows/reusable-build.yml
-    permissions:
-      contents: write
     with:
       package: ${{ matrix.package.name }}
       dependencies: ${{ matrix.package.dependencies }}
@@ -106,36 +105,19 @@ jobs:
       lto: false
     secrets: inherit
 
-  #####################################################################
-  # FINAL STAGE: Aggregate all packages, build repo, and publish.
-  #####################################################################
-  publish:
-    name: Publish to Pages
-    needs: # This transitively depends on all previous stages
-      - build
-      - build-no-lto
-    # 使用 always() 来强制运行此条件判定
-    # if: >-
-    #   always() && (
-    #     (needs.build.result == 'success' && needs.build-no-lto.result == 'skipped') ||
-    #     (needs.build.result == 'skipped' && needs.build-no-lto.result == 'success') ||
-    #     (needs.build.result == 'success' && needs.build-no-lto.result == 'success')
-    #   )
-    # 不管构建成功多少失败多少, 总是发布
-    if: always()
+  prepare-pages:
+    name: Build and upload Pages site
+    needs: [build, build-no-lto]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    container: "archlinux:latest"
+    container: archlinux:latest
     permissions:
-      contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
+      pages: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@v7
@@ -149,14 +131,18 @@ jobs:
           path: x86_64
           merge-multiple: true
 
+      - name: Verify downloaded packages
+        run: |
+          set -- x86_64/*.pkg.tar.zst
+          if [ ! -f "$1" ]; then
+            echo "::error::No packages to publish"
+            exit 1
+          fi
+          ls -R x86_64
+
       - name: Install dependencies
         run: |
           pacman -Syu python python-pip python-zstandard nodejs npm pacman-contrib --noconfirm --overwrite '*'
-
-      - name: Display downloaded files
-        run: |
-          echo "--- All built packages ---"
-          ls -R x86_64
 
       - name: Remove duplicate packages
         run: paccache -r -k 1 -c x86_64
@@ -181,17 +167,46 @@ jobs:
         run: |
           # Copy packages data and x86_64 directory to build output
           cp packages.json build/
-          cp -r x86_64 build/
+          cp -R x86_64 build/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v6
 
       - name: Upload pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
-          # path: "."
-          path: "build"
+          path: build
 
+  publish:
+    name: Publish to Pages
+    needs: prepare-pages
+    if: ${{ !cancelled() && needs.prepare-pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait for Pages artifact visibility
+        id: wait_for_artifact
+        if: steps.deployment.outcome == 'failure'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          if [ -n "$PAGE_URL" ]; then
+            echo "::error::Deployment already created but failed; not retrying"
+            exit 1
+          fi
+          sleep 60
+
+      - name: Retry Pages deployment
+        if: steps.wait_for_artifact.outcome == 'success'
+        id: retry
         uses: actions/deploy-pages@v5
