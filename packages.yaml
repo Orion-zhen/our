@@ -78,7 +78,7 @@ packages:
 # - name: python-torchvision-rocm
 # python-vllm-rocm-git 依赖结束
 - name: python-markitdown
-- name: spark-store
+# - name: spark-store
 # - name: toolong
 - name: ttf-lxgw-neo-xihei-plus
 - name: ttf-lxgw-wenkai-nerd
