@@ -6,6 +6,7 @@ packages:
 - name: ascii-image-converter
 # - name: audio.cpp-hip-git
 - name: audio.cpp-vulkan-git
+- name: blender-mcp
 - name: clash-party-git
 - name: clight
 - name: clipse-git
