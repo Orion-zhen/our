@@ -81,6 +81,8 @@ packages:
 - name: python-markitdown
 # - name: spark-store
 # - name: toolong
+- name: tirith
+  lto: false
 - name: ttf-lxgw-neo-xihei-plus
 - name: ttf-lxgw-wenkai-nerd
 - name: ttf-ms-fonts
