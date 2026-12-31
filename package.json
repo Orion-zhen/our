@@ -5,21 +5,27 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"sync:packages": "node scripts/sync-web-packages.mjs",
+		"test": "node --experimental-strip-types --test tests/*.test.ts",
+		"test:e2e": "playwright test",
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"format": "prettier --write src static svelte.config.js vite.config.ts tsconfig.json package.json packages.json README.md",
-		"lint": "prettier --check src static svelte.config.js vite.config.ts tsconfig.json package.json packages.json README.md"
+		"format": "prettier --write src tests scripts/sync-web-packages.mjs playwright.config.ts svelte.config.js vite.config.ts tsconfig.json package.json README.md",
+		"lint": "prettier --check src tests scripts/sync-web-packages.mjs playwright.config.ts svelte.config.js vite.config.ts tsconfig.json package.json README.md"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.63.0",
 		"@sveltejs/adapter-auto": "^7.0.0",
 		"@sveltejs/kit": "^2.57.1",
 		"@sveltejs/vite-plugin-svelte": "^7.0.0",
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.2.2",
+		"@types/node": "^26.6.3",
+		"@types/three": "^0.186.0",
 		"prettier": "^3.8.2",
 		"prettier-plugin-svelte": "^3.5.1",
 		"prettier-plugin-tailwindcss": "^0.7.2",
@@ -30,9 +36,13 @@
 		"vite": "^8.0.8"
 	},
 	"dependencies": {
-		"@studio-freight/lenis": "^1.0.42",
+		"@kitlangton/rolling-number": "0.4.1",
 		"@sveltejs/adapter-static": "^3.0.10",
-		"gsap": "^3.14.2"
+		"@use-gesture/vanilla": "^10.3.1",
+		"animejs": "^5.1.0",
+		"camera-controls": "^3.1.2",
+		"three": "^0.186.1",
+		"valibot": "^1.6.0"
 	},
 	"overrides": {
 		"cookie": "^0.7.0"

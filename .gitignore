@@ -7,6 +7,8 @@ node_modules
 .wrangler
 /.svelte-kit
 /build
+/test-results/
+/playwright-report/
 package-lock.json
 
 # Dev-only files (copied for local development)
